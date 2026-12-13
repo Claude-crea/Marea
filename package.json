@@ -1,0 +1,12 @@
+{
+  "name": "marea",
+  "version": "1.0.0",
+  "description": "Temporizador de enfoque donde el agua sube hasta llenar la pantalla. Página web y app de Android.",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

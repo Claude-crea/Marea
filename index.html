@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Marea</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--sand:#f3ead8;--ink:#12303a;--sea:#1f6f78;--sea2:#2f9aa0;--muted:#5d7178;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sand:#0e1d22;--ink:#e9f1ee;--sea:#2f9aa0;--sea2:#58c1b8;--muted:#8fa7ad;color-scheme:dark}}
+:root[data-theme="dark"]{--sand:#0e1d22;--ink:#e9f1ee;--sea:#2f9aa0;--sea2:#58c1b8;--muted:#8fa7ad;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sand);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;overflow:hidden}
+.water{position:fixed;left:0;right:0;bottom:0;height:0;background:var(--sea);transition:height 1s linear;z-index:0}
+.water::before,.water::after{content:"";position:absolute;left:-50%;width:200%;height:60px;top:-30px;
+background:radial-gradient(60px 30px at 30px 30px,var(--sea) 98%,transparent 100%) repeat-x;background-size:120px 60px;animation:wave 7s linear infinite}
+.water::after{top:-22px;opacity:.5;background-image:radial-gradient(60px 30px at 30px 30px,var(--sea2) 98%,transparent 100%);animation-duration:11s;animation-direction:reverse}
+@keyframes wave{to{transform:translateX(120px)}}
+@media (prefers-reduced-motion:reduce){.water::before,.water::after{animation:none}}
+main{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;padding:1.5rem;text-align:center}
+h1{font-size:1rem;font-weight:700;margin:0;letter-spacing:.02em}
+#time{font-size:clamp(4.5rem,22vw,10rem);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em;mix-blend-mode:normal}
+input{font:inherit;font-size:1.1rem;width:min(22rem,100%);text-align:center;background:transparent;color:inherit;border:0;border-bottom:2px solid currentColor;padding:.4rem;opacity:.9}
+input::placeholder{color:inherit;opacity:.55}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
+button{font:inherit;font-weight:700;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;padding:.55rem 1.2rem;cursor:pointer}
+button[aria-pressed="true"],button.main{background:var(--ink);color:var(--sand);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sea2);outline-offset:3px}
+#count{font-size:.9rem;color:var(--muted)}
+.deep #count,.deep h1{color:var(--sand)}
+</style>
+</head>
+<body>
+<div class="water" id="water"></div>
+<main>
+  <h1>Marea</h1>
+  <div id="time" role="timer" aria-live="off">25:00</div>
+  <input id="task" placeholder="¿En qué te concentras?" maxlength="60" aria-label="Tarea">
+  <div class="row" id="durs">
+    <button data-m="15" aria-pressed="false">15 min</button>
+    <button data-m="25" aria-pressed="true">25 min</button>
+    <button data-m="50" aria-pressed="false">50 min</button>
+  </div>
+  <div class="row">
+    <button class="main" id="go">Empezar</button>
+    <button id="reset">Reiniciar</button>
+  </div>
+  <div id="count"></div>
+</main>
+<script>
+var mins=25,left=25*60,total=left,timer=null,done=0,KEY="marea:done";
+var $=function(i){return document.getElementById(i)};
+try{done=parseInt(localStorage.getItem(KEY)||"0",10)||0}catch(e){}
+function fmt(s){var m=Math.floor(s/60),r=s%60;return (m<10?"0":"")+m+":"+(r<10?"0":"")+r}
+function draw(){
+  $("time").textContent=fmt(left);
+  var p=total?(total-left)/total:0;
+  $("water").style.height=(p*100)+"%";
+  document.body.classList.toggle("deep",p>.55);
+  document.title=timer?fmt(left)+" · Marea":"Marea";
+  $("count").textContent=done===0?"Aún no completaste ninguna marea.":done===1?"Completaste 1 marea.":"Completaste "+done+" mareas.";
+  $("go").textContent=timer?"Pausar":(left<total&&left>0?"Seguir":"Empezar");
+}
+function tick(){
+  left--;
+  if(left<=0){left=0;clearInterval(timer);timer=null;done++;
+    try{localStorage.setItem(KEY,String(done))}catch(e){}
+    $("go").textContent="Empezar";
+    var t=$("task").value.trim();
+    $("count").textContent="Marea completa"+(t?": "+t:"")+".";
+    $("time").textContent="00:00";$("water").style.height="100%";document.title="Marea completa";
+    left=total;return}
+  draw();
+}
+$("go").onclick=function(){
+  if(timer){clearInterval(timer);timer=null}else{timer=setInterval(tick,1000)}
+  draw();
+};
+$("reset").onclick=function(){clearInterval(timer);timer=null;left=total;draw()};
+$("durs").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;
+  clearInterval(timer);timer=null;mins=+b.dataset.m;total=left=mins*60;
+  [].forEach.call($("durs").children,function(x){x.setAttribute("aria-pressed",x===b)});
+  draw();
+};
+draw();
+</script>
+</body>
+</html>
